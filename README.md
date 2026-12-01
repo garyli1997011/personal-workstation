@@ -153,3 +153,7 @@ curl -X POST localhost:8765/api/tasks \
 - **端口被占用**：`PORT=9000 ./run.sh`
 - **想清空重来**：`rm data/workstation.db*`，重启即可（表会自动重建）
 - **前端改了没生效**：静态文件没有构建，直接刷新浏览器；只有 `.py` 改动才需要重启（`run.sh` 已开 `--reload`）
+
+## License
+
+[MIT](LICENSE) © 2026 garyli1997011
