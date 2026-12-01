@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from .db import get_conn, init_db, utc_now
 
@@ -20,7 +20,7 @@ def _d(offset: int) -> str:
 
 
 SAMPLES = [
-    # (title, status, priority, due_offset, tags)
+    # (title, status, priority, due_offset, tags, completed_days_ago)
     ("回复设计师的 logo 初稿意见", "todo", "high", 1, ["工作"]),
     ("预约宝宝六个月体检", "todo", "urgent", 0, ["宝宝", "生活"]),
     ("整理上季度报销单据", "todo", "medium", 3, ["工作"]),
@@ -29,8 +29,12 @@ SAMPLES = [
     ("读完《深度工作》第 3 章", "doing", "medium", 4, ["阅读"]),
     ("等宽带移机师傅回电确认时间", "blocked", "medium", 5, ["生活"]),
     ("整理 10 月宝宝照片并归档", "blocked", "low", -2, ["宝宝"]),
-    ("注册并解析个人域名", "done", "medium", -1, ["项目"]),
-    ("给旅行清单加一个打包模板", "done", "low", -3, ["旅行"]),
+    ("注册并解析个人域名", "done", "medium", -1, ["项目"], 1),
+    ("给旅行清单加一个打包模板", "done", "low", -3, ["旅行"], 2),
+    ("把季度照片备份到移动硬盘", "done", "medium", -6, ["宝宝", "工具"], 4),
+    ("整理书桌和文件柜", "done", "low", -9, ["生活"], 6),
+    ("研究并定下春节行程", "done", "high", -12, ["旅行", "宝宝"], 9),
+    ("给工作站写下第一版 README", "done", "medium", -2, ["项目"], 0),
     ("研究照片自动备份方案（NAS / 云盘）", "backlog", "medium", None, ["工具"]),
     ("整理家庭药箱清单", "backlog", "low", None, ["生活"]),
     ("计划春节带宝宝回老家", "backlog", "medium", None, ["旅行", "宝宝"]),
@@ -43,15 +47,31 @@ def insert_samples() -> int:
     counters: dict[str, int] = {}
     count = 0
     with get_conn() as conn:
-        for title, status, priority, offset, tags in SAMPLES:
+        for title, status, priority, offset, tags, *rest in SAMPLES:
             position = counters.get(status, 0)
             counters[status] = position + 1
+            completed_at = None
+            if status == "done":
+                days_ago = rest[0] if rest else 0
+                completed_at = (
+                    datetime.now(timezone.utc) - timedelta(days=days_ago)
+                ).isoformat(timespec="seconds")
             cursor = conn.execute(
                 """
-                INSERT INTO tasks (title, status, priority, due_date, position, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO tasks
+                    (title, status, priority, due_date, position, created_at, updated_at, completed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (title, status, priority, _d(offset) if offset is not None else None, position, now, now),
+                (
+                    title,
+                    status,
+                    priority,
+                    _d(offset) if offset is not None else None,
+                    position,
+                    now,
+                    now,
+                    completed_at,
+                ),
             )
             task_id = int(cursor.lastrowid)
             for name in tags:

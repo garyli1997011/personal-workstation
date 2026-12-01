@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,7 +14,8 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "workstation.db"
+# 可用 WORKSTATION_DB 指向别的库（备份、演示、测试用）
+DB_PATH = Path(os.environ.get("WORKSTATION_DB", str(DATA_DIR / "workstation.db"))).expanduser()
 
 
 def utc_now() -> str:
@@ -53,11 +55,21 @@ MIGRATIONS: list[str] = [
 
     CREATE INDEX idx_task_tags_tag ON task_tags (tag_id);
     """,
+    # v2 —— 记录完成时间，供归档页按时间筛选
+    """
+    ALTER TABLE tasks ADD COLUMN completed_at TEXT;
+
+    UPDATE tasks
+       SET completed_at = updated_at
+     WHERE status = 'done' AND completed_at IS NULL;
+
+    CREATE INDEX idx_tasks_completed ON tasks (status, completed_at);
+    """,
 ]
 
 
 def connect() -> sqlite3.Connection:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

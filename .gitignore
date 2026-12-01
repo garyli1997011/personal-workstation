@@ -1,9 +1,12 @@
+# 依赖与缓存
 .venv/
 __pycache__/
 *.pyc
-data/*.db
-data/*.db-wal
-data/*.db-shm
+
+# 运行数据（数据库、备份、二期的照片等都在这里）
+data/
+
+# 验证用的临时产物
 .browsers/
-.DS_Store
 .preview/
+.DS_Store

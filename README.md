@@ -7,12 +7,16 @@
 
 ![看板 · 深色](docs/screenshots/board-dark.png)
 
+![归档 · 已完成](docs/screenshots/archive-light.png)
+
 <details>
-<summary>日历视图与详情抽屉</summary>
+<summary>日历视图、详情抽屉、深色归档</summary>
 
 ![日历](docs/screenshots/calendar.png)
 
 ![详情抽屉](docs/screenshots/drawer.png)
+
+![归档 · 深色](docs/screenshots/archive-dark.png)
 
 </details>
 
@@ -24,7 +28,9 @@
 - **拖拽**：跨列改状态、同列手动排序；松手即落库，失败自动回滚
 - **日历视图**：按月看任务分布，未排期任务单独一条；点任务开详情，点 `+` 直接按当天建
 - **详情抽屉**：改完即存（自动保存），删除为两步确认
-- **筛选**：关键词搜索、优先级筛选、标签筛选，三者可叠加
+- **归档**：侧边栏「已完成」打开，按**完成时间**浏览，支持 今天 / 本周 / 本月 / 全部 / 自定义区间 + 标签多选 + 关键词；按天分组，可「恢复」回待办或删除
+- **筛选**：关键词搜索、优先级筛选、标签筛选，三者可叠加（看板 / 日历 / 归档各自生效）
+- **看板已完成列瘦身**：只显示最近 5 个，其余走归档，看板不会越用越长
 - **深色模式**：右上侧栏切换，选择会记住
 - **快捷键**：`/` 聚焦搜索、`N` 新建任务、`Esc` 关闭抽屉 / 清空搜索
 
@@ -50,7 +56,7 @@ python3 -m venv .venv
 
 ### 示例数据
 
-首次启动库里是空的。想看我预置的 14 条示例（工作 / 生活 / 宝宝 / 旅行等标签）：
+首次启动库里是空的。想看我预置的 18 条示例（工作 / 生活 / 宝宝 / 旅行等标签，含跨多天的已完成记录）：
 
 ```bash
 .venv/bin/python -m backend.seed            # 空库时写入
@@ -77,6 +83,7 @@ workstation/
 │       ├── board.js         # 看板渲染 + 指针拖拽
 │       ├── calendar.js      # 月历渲染
 │       ├── drawer.js        # 详情抽屉 + 自动保存
+│       ├── archive.js       # 归档：完成时间 / 标签筛选、恢复与删除
 │       ├── api.js           # fetch 封装
 │       └── ui.js            # 日期、标签配色、Toast 等工具
 ├── data/workstation.db      # 运行时生成（已 gitignore）
@@ -87,7 +94,8 @@ workstation/
 ## 数据模型
 
 ```sql
-tasks(id, title, status, priority, due_date, position, created_at, updated_at)
+tasks(id, title, status, priority, due_date, position,
+      created_at, updated_at, completed_at)
 tags(id, name UNIQUE COLLATE NOCASE)
 task_tags(task_id, tag_id)          -- 多对多，删任务级联
 ```
@@ -95,7 +103,8 @@ task_tags(task_id, tag_id)          -- 多对多，删任务级联
 - `status` ∈ `backlog | todo | doing | blocked | done`
 - `priority` ∈ `urgent | high | medium | low`
 - 列内顺序用整数 `position`，每次移动后整列重新编号（0 在最上），不做小数漂移
-- 迁移走 `PRAGMA user_version`：二期加表只需往 `backend/db.py` 的 `MIGRATIONS` 末尾追加，已有数据不受影响
+- `completed_at` 在任务进入「已完成」时写入（拖拽、改状态、新建时直接完成都会记录），离开时清空；归档页的时间筛选用的就是它
+- 迁移走 `PRAGMA user_version`：v1 建表，v2 补 `completed_at` 并回填历史已完成任务。二期加表只需往 `backend/db.py` 的 `MIGRATIONS` 末尾追加，已有数据不受影响
 
 ## API
 
@@ -121,6 +130,7 @@ curl -X POST localhost:8765/api/tasks \
 
 - **乐观更新**：拖拽 / 快速添加 / 抽屉保存都是先改界面再发请求，失败回滚并提示
 - **标签颜色**：按标签名字哈希出固定色相，同一标签永远同色（`--tag-hue` + `color-mix`）
+- **归档的筛选**：时间按**本地时区**切天（库里存 UTC），标签多选取「任一命中」，多种条件之间是「且」
 - **强调色**：靛紫 `#5a58d6`（深色模式 `#8280ff`）；状态色只用于列头圆点和卡片左侧色条
 - **优先级**：卡片左缘色条 + 紧急/高 额外文字徽章，避免只看颜色分不清
 - **深色模式**：所有颜色收敛在 `tokens.css`，组件层不写死色值
@@ -131,6 +141,12 @@ curl -X POST localhost:8765/api/tasks \
 2. 前端侧边栏已有占位入口，把 `disabled` 去掉、加一个页面容器即可
 3. 照片建议存 `data/media/`，库里只存相对路径 + 缩略图尺寸，避免数据库膨胀
 4. 「花费」可以复用 `tags` 的思路做分类，并加一张按月汇总的视图
+
+## 数据文件与备份
+
+- 数据库：`data/workstation.db`（首次启动自动创建）
+- 想换库 / 做演示库 / 跑测试：`WORKSTATION_DB=/path/to/other.db ./run.sh`
+- 备份：直接复制 `data/workstation.db` 即可（建议先停服务，或同时复制 `.db-wal`）
 
 ## 常见问题
 

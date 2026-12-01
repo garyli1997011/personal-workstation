@@ -50,6 +50,7 @@ def _serialize(row: sqlite3.Row, tags: List[str]) -> Dict[str, Any]:
         "priority": row["priority"],
         "due_date": row["due_date"],
         "position": row["position"],
+        "completed_at": row["completed_at"],
         "tags": tags,
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
@@ -132,8 +133,9 @@ def create_task(payload: TaskIn) -> Dict[str, Any]:
         position = _next_position(conn, status)
         cursor = conn.execute(
             """
-            INSERT INTO tasks (title, status, priority, due_date, position, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO tasks
+                (title, status, priority, due_date, position, created_at, updated_at, completed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.title,
@@ -143,6 +145,7 @@ def create_task(payload: TaskIn) -> Dict[str, Any]:
                 position,
                 now,
                 now,
+                now if status == "done" else None,
             ),
         )
         task_id = int(cursor.lastrowid)
@@ -174,6 +177,8 @@ def update_task(task_id: int, payload: TaskPatch) -> Dict[str, Any]:
         if status_changed:
             updates["status"] = payload.status
             updates["position"] = _next_position(conn, payload.status)
+            # 进入「已完成」时打点，离开时清空
+            updates["completed_at"] = now if payload.status == "done" else None
 
         updates["updated_at"] = now
         assignments = ", ".join(f"{key} = ?" for key in updates)
@@ -211,9 +216,15 @@ def move_task(task_id: int, payload: MoveIn) -> Dict[str, Any]:
         current = _get_task_or_404(conn, task_id)
         source = current["status"]
         now = utc_now()
+        if payload.status == "done" and source != "done":
+            completed_at = now
+        elif source == "done" and payload.status != "done":
+            completed_at = None
+        else:
+            completed_at = current["completed_at"]
         conn.execute(
-            "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
-            (payload.status, now, task_id),
+            "UPDATE tasks SET status = ?, updated_at = ?, completed_at = ? WHERE id = ?",
+            (payload.status, now, completed_at, task_id),
         )
 
         ordered = [

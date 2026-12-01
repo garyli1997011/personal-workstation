@@ -12,7 +12,11 @@ import {
 
 let boardEl = null;
 let viewEl = null;
-let callbacks = { onOpen: () => {}, onMove: () => {}, onQuickAdd: () => {} };
+let callbacks = { onOpen: () => {}, onMove: () => {}, onQuickAdd: () => {}, onViewAll: () => {} };
+let isFiltered = false;
+
+// 已完成列只展示最近几条，完整列表走归档
+const DONE_PREVIEW = 5;
 let dragState = null;
 let suppressClick = false;
 
@@ -39,8 +43,9 @@ export function init(options) {
 /* --------------------------------------------------------------------------
    渲染
    -------------------------------------------------------------------------- */
-export function render(tasks) {
+export function render(tasks, options = {}) {
   if (!boardEl) return;
+  isFiltered = Boolean(options.filtered);
   const scrollLeft = boardEl.scrollLeft;
   const isRerender = Boolean(boardEl.querySelector(".card"));
   const grouped = Object.fromEntries(STATUSES.map((s) => [s.key, []]));
@@ -67,15 +72,24 @@ export function render(tasks) {
     head.appendChild(addBtn);
     column.appendChild(head);
 
+    const all = grouped[key];
+    const isDone = key === "done";
+    const ordered = isDone
+      ? all.slice().sort((a, b) => completedKey(b).localeCompare(completedKey(a)))
+      : all.slice().sort((a, b) => a.position - b.position);
+    const shown = isDone ? ordered.slice(0, DONE_PREVIEW) : ordered;
+
     const cards = el("div", "cards");
     cards.dataset.cards = key;
-    grouped[key]
-      .slice()
-      .sort((a, b) => a.position - b.position)
-      .forEach((task) => cards.appendChild(createCard(task)));
+    shown.forEach((task) => cards.appendChild(createCard(task)));
 
-    if (grouped[key].length === 0) {
+    if (all.length === 0) {
       cards.appendChild(createEmptyHint(key));
+    } else if (isDone) {
+      const more = el("button", "column-more", isFiltered ? "打开归档查看全部" : `查看全部 ${all.length} 个`);
+      more.type = "button";
+      more.dataset.viewAll = "1";
+      cards.appendChild(more);
     }
 
     column.appendChild(cards);
@@ -93,6 +107,10 @@ function updateScrollHint() {
   if (!viewEl || !boardEl) return;
   const remaining = boardEl.scrollWidth - boardEl.clientWidth - boardEl.scrollLeft;
   viewEl.classList.toggle("has-more-right", remaining > 6);
+}
+
+function completedKey(task) {
+  return task.completed_at || task.updated_at || "";
 }
 
 function createCard(task) {
@@ -154,6 +172,13 @@ function handleClick(event) {
     suppressClick = false;
     return;
   }
+  const more = event.target.closest("[data-view-all]");
+  if (more) {
+    event.preventDefault();
+    callbacks.onViewAll();
+    return;
+  }
+
   const addBtn = event.target.closest("[data-add]");
   if (addBtn) {
     event.preventDefault();

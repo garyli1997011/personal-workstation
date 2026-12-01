@@ -35,6 +35,8 @@
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9a5 5 0 01-10 0c0-1.6.7-3 1.5-4 .3 1.2 1 2 1.7 2 .6-3 .3-4.6 1.8-7z"/></symbol>
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v6H4v-6z"/><path d="M4 13h5l1 2h4l1-2h5"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.6 2.6L16 9.4"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0114-4.5L20 8"/><path d="M20 4v4h-4"/><path d="M20 14a8 8 0 01-14 4.5L4 16"/><path d="M4 20v-4h4"/></symbol>
   </svg>
 
   <div class="app">
@@ -54,6 +56,11 @@
           <svg class="nav-icon"><use href="#i-board"/></svg>
           <span>任务看板</span>
         </a>
+        <button class="nav-item" type="button" id="openArchive">
+          <svg class="nav-icon"><use href="#i-check-circle"/></svg>
+          <span>已完成</span>
+          <em class="nav-count" id="archiveNavCount">0</em>
+        </button>
         <button class="nav-item is-soon" type="button" disabled>
           <svg class="nav-icon"><use href="#i-baby"/></svg>
           <span>宝宝成长</span>
@@ -226,6 +233,50 @@
         <button class="btn btn-primary" id="drawerSave" type="button" hidden>创建任务</button>
       </div>
     </footer>
+  </aside>
+
+  <!-- 归档抽屉 -->
+  <div class="archive-scrim" id="archiveScrim" hidden></div>
+  <aside class="archive" id="archive" aria-hidden="true" role="dialog" aria-label="已完成任务">
+    <header class="archive-head">
+      <div class="archive-title">
+        <span class="drawer-eyebrow">归档</span>
+        <div class="archive-title-row">
+          <h2>已完成</h2>
+          <span class="archive-total" id="archiveTotal"></span>
+        </div>
+      </div>
+      <button class="icon-btn" id="archiveClose" type="button" aria-label="关闭">
+        <svg class="icon"><use href="#i-close"/></svg>
+      </button>
+    </header>
+
+    <div class="archive-toolbar">
+      <div class="range-row">
+        <div class="range-chips" id="archiveRanges" role="group" aria-label="完成时间范围">
+          <button class="chip is-active" data-range="all" type="button">全部</button>
+          <button class="chip" data-range="today" type="button">今天</button>
+          <button class="chip" data-range="week" type="button">本周</button>
+          <button class="chip" data-range="month" type="button">本月</button>
+          <button class="chip" data-range="custom" type="button">自定义</button>
+        </div>
+      </div>
+
+      <div class="range-custom" id="archiveCustom" hidden>
+        <input type="date" id="archiveFrom" class="input input-sm" aria-label="开始日期" />
+        <span class="range-dash">→</span>
+        <input type="date" id="archiveTo" class="input input-sm" aria-label="结束日期" />
+      </div>
+
+      <label class="search archive-search">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input id="archiveSearch" type="search" placeholder="搜索已完成任务…" autocomplete="off" />
+      </label>
+
+      <div class="archive-tags" id="archiveTags" role="group" aria-label="按标签筛选"></div>
+    </div>
+
+    <div class="archive-body" id="archiveList"></div>
   </aside>
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>

@@ -1,6 +1,7 @@
 /** 应用入口：状态、筛选、视图切换、主题与快捷键。 */
 
 import { api } from "./api.js";
+import * as archive from "./archive.js";
 import * as board from "./board.js";
 import * as calendar from "./calendar.js";
 import * as drawer from "./drawer.js";
@@ -36,7 +37,10 @@ function boot() {
     onOpen: openTask,
     onMove: handleMove,
     onQuickAdd: handleQuickAdd,
+    onViewAll: openArchive,
   });
+
+  archive.init({ onRestore: restoreTask, onDelete: deleteTask });
 
   calendar.init({ onOpen: openTask, onAdd: (date) => createOnDate(date) });
   calendar.setTasksProvider(() => visibleTasks());
@@ -55,6 +59,8 @@ function bindEvents() {
   document.getElementById("newTaskBtn").addEventListener("click", () => {
     drawer.open(null, { status: "todo" });
   });
+
+  document.getElementById("openArchive").addEventListener("click", openArchive);
 
   document.getElementById("themeToggle").addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -161,8 +167,14 @@ function visibleTasks() {
 function renderAll() {
   const tasks = visibleTasks();
 
-  if (state.view === "board") board.render(tasks);
+  if (state.view === "board") board.render(tasks, { filtered: isFiltering() });
   else calendar.render(tasks);
+
+  const doneCount = state.tasks.filter((task) => task.status === "done").length;
+  const badge = document.getElementById("archiveNavCount");
+  badge.textContent = String(doneCount);
+  badge.hidden = doneCount === 0;
+  archive.setData(state.tasks);
 
   renderCount(tasks.length);
   renderTagFilter();
@@ -196,6 +208,10 @@ function renderTagFilter() {
     dom.tagFilter.value = "";
     state.filters.tag = "";
   }
+}
+
+function isFiltering() {
+  return Boolean(state.filters.q || state.filters.priority || state.filters.tag);
 }
 
 function renderClearFilters() {
@@ -246,6 +262,30 @@ function openTask(id) {
 
 function createOnDate(date) {
   drawer.open(null, { due_date: date });
+}
+
+function openArchive() {
+  archive.open(state.tasks);
+}
+
+async function restoreTask(id) {
+  try {
+    await api.update(id, { status: "todo" });
+    toast("已恢复到「待办」");
+    await refresh();
+  } catch (error) {
+    toast(error.message, { error: true });
+  }
+}
+
+async function deleteTask(id) {
+  try {
+    await api.remove(id);
+    toast("任务已删除");
+    await refresh();
+  } catch (error) {
+    toast(error.message, { error: true });
+  }
 }
 
 async function handleQuickAdd(title, status) {
