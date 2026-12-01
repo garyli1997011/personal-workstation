@@ -1,6 +1,6 @@
 /** 任务详情抽屉：新建与就地编辑（自动保存）。 */
 
-import { api } from "./api.js";
+import { api } from "./api.js?v=20261201";
 import {
   autoGrow,
   debounce,
@@ -9,7 +9,7 @@ import {
   icon,
   tagStyle,
   toast,
-} from "./ui.js";
+} from "./ui.js?v=20261201";
 
 let drawer = null;
 let scrim = null;

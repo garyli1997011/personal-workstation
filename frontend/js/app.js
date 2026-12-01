@@ -1,11 +1,11 @@
 /** 应用入口：状态、筛选、视图切换、主题与快捷键。 */
 
-import { api } from "./api.js";
-import * as archive from "./archive.js";
-import * as board from "./board.js";
-import * as calendar from "./calendar.js";
-import * as drawer from "./drawer.js";
-import { debounce, todayStr, toast } from "./ui.js";
+import { api } from "./api.js?v=20261201";
+import * as archive from "./archive.js?v=20261201";
+import * as board from "./board.js?v=20261201";
+import * as calendar from "./calendar.js?v=20261201";
+import * as drawer from "./drawer.js?v=20261201";
+import { debounce, todayStr, toast } from "./ui.js?v=20261201";
 
 const state = {
   tasks: [],

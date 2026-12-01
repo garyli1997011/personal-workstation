@@ -8,7 +8,7 @@ import {
   el,
   icon,
   tagStyle,
-} from "./ui.js";
+} from "./ui.js?v=20261201";
 
 let boardEl = null;
 let viewEl = null;

@@ -1,6 +1,6 @@
 /** 日历视图：按月展示截止日期分布，点任务看详情，点 + 直接按当天建任务。 */
 
-import { dueInfo, el, icon, sortByPriority, toDateStr, todayStr } from "./ui.js";
+import { dueInfo, el, icon, sortByPriority, toDateStr, todayStr } from "./ui.js?v=20261201";
 
 let gridEl = null;
 let labelEl = null;

@@ -1,7 +1,7 @@
 /** 归档抽屉：按完成时间浏览已完成任务，支持时间范围 / 标签多选 / 搜索，
  *  并可以「恢复」回待办或删除。 */
 
-import { PRIORITY_LABEL, el, icon, parseDate, tagStyle, toDateStr } from "./ui.js";
+import { PRIORITY_LABEL, el, icon, parseDate, tagStyle, toDateStr } from "./ui.js?v=20261201";
 
 let panel = null;
 let scrim = null;
